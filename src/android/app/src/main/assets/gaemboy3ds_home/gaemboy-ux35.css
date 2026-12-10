@@ -1,0 +1,48 @@
+/* UX35: stable Nintendo 3DS front-cover and save-state preview aspect ratios.
+ * Shared Web Home components remain unmodified. Square box-art: 1:1.
+ * Save-state preview: 400:240 (top 3DS screen, 5:3).
+ */
+#gb3-home .gb55-hero-cover {
+  width:164px!important;height:164px!important;aspect-ratio:1/1!important;
+  min-width:0!important;min-height:0!important;max-width:42%!important;
+  flex:0 0 164px!important;overflow:hidden!important;
+  border-radius:12px!important;background:#290c26!important;
+}
+#gb3-home .gb55-hero-cover > img,
+#gb3-home .gb55-hero-cover .mini-art img {
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:center center!important;border-radius:inherit!important;
+}
+#gb3-home .gb55-hero-cover > .mini-art {
+  width:100%!important;height:100%!important;max-width:100%!important;
+}
+#gb3-home .mini-card:not(.mini-card--solo) .mini-art {
+  width:78px!important;height:78px!important;max-height:78px!important;max-width:78px!important;
+  aspect-ratio:1/1!important;flex:0 0 78px!important;
+  border-radius:10px!important;
+}
+#gb3-home .mini-card:not(.mini-card--solo) .mini-art img {
+  display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:50% 50%!important;border-radius:inherit!important;
+}
+#gb3-home .mini-card:not(.mini-card--solo) .mini-art .gb3-fake {
+  width:100%!important;height:100%!important;aspect-ratio:1/1!important;
+}
+/* One stable 2-screen preview window (400:240 + 320:240). Originals are never resized or rewritten. */
+#gb3-home .gb55-shot {width:182px!important;flex:0 0 182px!important;min-width:0!important;}
+#gb3-home .gb55-shot img,
+#gb3-home .gb55-shot .gb55-shot-empty {
+  display:block!important;width:100%!important;height:auto!important;aspect-ratio:23/8!important;
+  border-radius:10px!important;box-sizing:border-box!important;
+  object-fit:contain!important;object-position:center!important;overflow:hidden!important;
+  border:1px solid rgba(255,255,255,.1)!important;background-color:#210d20!important;
+}
+#gb3-home .gb55-shot .gb55-shot-empty {display:grid!important;place-items:center!important;text-align:center;}
+@media (max-width:720px) {
+ #gb3-home .gb55-hero-cover {width:132px!important;height:132px!important;flex-basis:132px!important;max-width:39%!important;}
+ #gb3-home .mini-card:not(.mini-card--solo) .mini-art {width:72px!important;height:72px!important;max-width:72px!important;max-height:72px!important;flex-basis:72px!important;}
+ #gb3-home .gb55-shot {width:166px!important;flex-basis:166px!important;}
+}
+@media (max-width:400px) {
+ #gb3-home .gb55-hero-cover {width:112px!important;height:112px!important;flex-basis:112px!important;max-width:39%!important;}
+}

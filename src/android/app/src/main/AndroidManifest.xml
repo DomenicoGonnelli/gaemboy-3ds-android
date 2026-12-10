@@ -37,12 +37,12 @@
     <application
         android:name="org.citra.citra_emu.CitraApplication"
         android:label="@string/app_name"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/gaemboy3ds_launcher"
         android:appCategory="game"
         android:allowBackup="false"
         android:supportsRtl="true"
-        android:banner="@mipmap/ic_launcher"
-        android:requestLegacyExternalStorage="true">
+        android:banner="@mipmap/gaemboy3ds_launcher"
+        android:requestLegacyExternalStorage="true" android:roundIcon="@mipmap/gaemboy3ds_launcher_round">
 
         <meta-data android:name="android.game_mode_config"
             android:resource="@xml/game_mode_config" />
@@ -53,11 +53,7 @@
             android:exported="true">
 
             <!-- This intentfilter marks this Activity as the one that gets launched from Home screen. -->
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
-            </intent-filter>
+
         </activity>
 
         <activity
@@ -98,6 +94,18 @@
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
+
+        <!-- GAEMBOY: direct native home; Azahar VIEW intent remains unchanged. -->
+        <activity
+            android:name="org.citra.citra_emu.gaemboy.GaemboyHomeActivity"
+            android:label="GAEMBOY 3DS"
+            android:exported="true"
+            android:theme="@style/Gaemboy3DSTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

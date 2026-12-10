@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <!-- GAEMBOY coral/red skin reference. No changes to emulated screen sizing. -->
+    <gradient android:angle="270"
+        android:startColor="#FF6068"
+        android:centerColor="#F84E56"
+        android:endColor="#DF3C43" />
+</shape>

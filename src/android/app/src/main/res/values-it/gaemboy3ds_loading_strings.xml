@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="gaemboy3ds_brand">GAEMBOY 3DS</string>
+  <string name="gaemboy3ds_loading_game">Caricamento…</string>
+  <string name="gaemboy3ds_preparing_shaders">Preparazione degli shader…</string>
+  <string name="gaemboy3ds_game_icon">Icona del gioco</string>
+</resources>

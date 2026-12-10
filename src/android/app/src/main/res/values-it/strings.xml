@@ -1087,4 +1087,6 @@
     <string name="update_check_channel_stable">Stabile</string>
     <string name="update_check_channel_prerelease">Anteprima</string>
 
+    <string name="gaemboy_restore_layout">Ripristina</string>
+    <string name="gaemboy_restore_layout_confirm">Vuoi ripristinare la disposizione predefinita dei pulsanti? Le dimensioni personalizzate non cambieranno.</string>
 </resources>

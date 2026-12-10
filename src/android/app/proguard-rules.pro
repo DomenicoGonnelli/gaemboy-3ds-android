@@ -28,3 +28,7 @@
 -assumenosideeffects class android.util.Log {
     public static int v(...);
 }
+
+# GAEMBOY_UX26: native bridge invoked from Java UI
+-keep class org.citra.citra_emu.NativeLibrary { *; }
+-keep class org.citra.citra_emu.NativeLibrary$SaveStateInfo { *; }

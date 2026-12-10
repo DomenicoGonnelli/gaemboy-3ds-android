@@ -2,8 +2,8 @@
 <resources>
 
     <style name="Theme.Citra.Splash.Main" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/citra_surface_blue</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_citra</item>
+        <item name="windowSplashScreenBackground">@color/gaemboy3ds_icon_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/gaemboy3ds_launch_splash</item>
         <item name="postSplashScreenTheme">@style/Theme.Citra.Blue</item>
     </style>
 

@@ -11,6 +11,9 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.Rect
 import android.graphics.drawable.VectorDrawable
 import android.os.Build
@@ -26,6 +29,7 @@ import androidx.core.view.ViewCompat
 import androidx.preference.PreferenceManager
 import java.lang.NullPointerException
 import kotlin.math.min
+import kotlin.math.hypot
 import org.citra.citra_emu.CitraApplication
 import org.citra.citra_emu.NativeLibrary
 import org.citra.citra_emu.R
@@ -49,10 +53,35 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
     private val overlayButtons: MutableSet<InputOverlayDrawableButton> = HashSet()
     private val overlayDpads: MutableSet<InputOverlayDrawableDpad> = HashSet()
     private val overlayJoysticks: MutableSet<InputOverlayDrawableJoystick> = HashSet()
+    // UX38: captions are drawn outside the Start/Select images so the supplied
+    // Group 3 artwork remains untouched (also used by the analog stick).
+    private val gaemboyCaptionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        color = Color.WHITE
+        textSize = 11f * resources.displayMetrics.scaledDensity
+        setShadowLayer(2.5f * resources.displayMetrics.density, 0f,
+            1.2f * resources.displayMetrics.density, Color.rgb(19, 3, 25))
+    }
+
     private var isInEditMode = false
     private var buttonBeingConfigured: InputOverlayDrawableButton? = null
     private var dpadBeingConfigured: InputOverlayDrawableDpad? = null
     private var joystickBeingConfigured: InputOverlayDrawableJoystick? = null
+
+    // UX40: two-finger resize while the layout editor is open. The saved per-control
+    // scale is shared with Azahar's existing control-scale settings menu.
+    private var resizeControlId: Int? = null
+    private var resizeInitialDistance = 0f
+    private var resizeInitialSetting = 50
+    private var resizeLastSetting = 50
+    private val resizeHintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        textSize = 12f * resources.displayMetrics.scaledDensity
+        setShadowLayer(3f * resources.displayMetrics.density, 0f, 1f, Color.BLACK)
+    }
 
     // Stores the ID of the pointer that interacted with the 3DS touchscreen.
     private var touchscreenPointerId = -1
@@ -89,6 +118,47 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
         overlayButtons.forEach { it.draw(canvas) }
         overlayDpads.forEach { it.draw(canvas) }
         overlayJoysticks.forEach { it.draw(canvas) }
+        drawGaemboyButtonCaptions(canvas)
+        if (isInEditMode) {
+            canvas.drawText("Sposta con un dito  •  Ridimensiona con due dita",
+                canvas.width / 2f, 26f * resources.displayMetrics.density, resizeHintPaint)
+        }
+    }
+
+    /** UX38: light labels placed beside the corresponding on-screen controls.
+     * Keep caption geometry independent from the PNG and the active touch bounds.
+     */
+    private fun drawGaemboyButtonCaptions(canvas: Canvas) {
+        val dp = resources.displayMetrics.density
+        for (button in overlayButtons) {
+            val caption = when (button.id) {
+                NativeLibrary.ButtonType.BUTTON_START -> "START"
+                NativeLibrary.ButtonType.BUTTON_SELECT -> "SELECT"
+                else -> continue
+            }
+            val r = button.bounds
+            val halfTextWidth = gaemboyCaptionPaint.measureText(caption) * 0.5f
+            // Spread the two captions out a little: the default buttons are
+            // close together, especially on narrow phones.
+            val offset = if (button.id == NativeLibrary.ButtonType.BUTTON_SELECT) {
+                -6f * dp
+            } else {
+                6f * dp
+            }
+            val x = (r.exactCenterX() + offset).coerceIn(
+                halfTextWidth + 4f * dp,
+                canvas.width.toFloat() - halfTextWidth - 4f * dp
+            )
+            // Above by default, to avoid overlapping the nearby face buttons
+            // in portrait. For controls dragged near the top, place it below.
+            val above = r.top - 8f * dp
+            val baseline = if (above >= 12f * dp) {
+                above
+            } else {
+                r.bottom + 14f * dp
+            }
+            canvas.drawText(caption, x, baseline, gaemboyCaptionPaint)
+        }
     }
 
     private fun swapScreen() {
@@ -334,7 +404,60 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
         return true
     }
 
+    /** Return the selected editable control ID, used by the existing scale preference. */
+    private fun selectedResizeControlId(): Int? =
+        buttonBeingConfigured?.id ?: (if (dpadBeingConfigured != null) NativeLibrary.ButtonType.DPAD else null) ?: joystickBeingConfigured?.joystickId
+
+    private fun clearResizeSelection() {
+        resizeControlId = null
+        resizeInitialDistance = 0f
+        buttonBeingConfigured = null
+        dpadBeingConfigured = null
+        joystickBeingConfigured = null
+    }
+
+    /** Pinch only in edit mode; native touch/gameplay remain completely unchanged. */
+    private fun handleEditResize(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (event.pointerCount != 2) return false
+                val selected = selectedResizeControlId() ?: return false
+                resizeControlId = selected
+                resizeInitialDistance = hypot(event.getX(0) - event.getX(1),
+                    event.getY(0) - event.getY(1)).coerceAtLeast(1f)
+                resizeInitialSetting = preferences.getInt("controlScale-$selected", 50)
+                resizeLastSetting = resizeInitialSetting
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val id = resizeControlId ?: return false
+                if (event.pointerCount < 2) return false
+                val distance = hypot(event.getX(0) - event.getX(1),
+                    event.getY(0) - event.getY(1))
+                // The Azahar preference represents (value + 50) percent.
+                val value = (((resizeInitialSetting + 50) *
+                    distance / resizeInitialDistance) - 50).toInt().coerceIn(0, 200)
+                if (kotlin.math.abs(value - resizeLastSetting) >= 2) {
+                    preferences.edit().putInt("controlScale-$id", value).apply()
+                    resizeLastSetting = value
+                    // Recreate drawable bounds along with the bitmap: the hit box grows too.
+                    refreshControls()
+                }
+                return true
+            }
+            MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (resizeControlId == null) return false
+                clearResizeSelection()
+                return true
+            }
+        }
+        return false
+    }
+
     fun onTouchWhileEditing(event: MotionEvent): Boolean {
+        if (handleEditResize(event)) return true
+        // Prevent multi-touch from accidentally dragging another control.
+        if (event.pointerCount > 1) return true
         val pointerIndex = event.actionIndex
         val fingerPositionX = event.getX(pointerIndex).toInt()
         val fingerPositionY = event.getY(pointerIndex).toInt()
@@ -447,8 +570,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
-                    R.drawable.button_a,
-                    R.drawable.button_a_pressed,
+                    R.drawable.gb3_button_a,
+                    R.drawable.gb3_button_a_pressed,
                     NativeLibrary.ButtonType.BUTTON_A,
                     orientation
                 )
@@ -458,8 +581,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
-                    R.drawable.button_b,
-                    R.drawable.button_b_pressed,
+                    R.drawable.gb3_button_b,
+                    R.drawable.gb3_button_b_pressed,
                     NativeLibrary.ButtonType.BUTTON_B,
                     orientation
                 )
@@ -469,8 +592,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
-                    R.drawable.button_x,
-                    R.drawable.button_x_pressed,
+                    R.drawable.gb3_button_x,
+                    R.drawable.gb3_button_x_pressed,
                     NativeLibrary.ButtonType.BUTTON_X,
                     orientation
                 )
@@ -480,8 +603,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
-                    R.drawable.button_y,
-                    R.drawable.button_y_pressed,
+                    R.drawable.gb3_button_y,
+                    R.drawable.gb3_button_y_pressed,
                     NativeLibrary.ButtonType.BUTTON_Y,
                     orientation
                 )
@@ -491,8 +614,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
-                    R.drawable.button_l,
-                    R.drawable.button_l_pressed,
+                    R.drawable.gb3_button_l,
+                    R.drawable.gb3_button_l_pressed,
                     NativeLibrary.ButtonType.TRIGGER_L,
                     orientation
                 )
@@ -502,8 +625,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
-                    R.drawable.button_r,
-                    R.drawable.button_r_pressed,
+                    R.drawable.gb3_button_r,
+                    R.drawable.gb3_button_r_pressed,
                     NativeLibrary.ButtonType.TRIGGER_R,
                     orientation
                 )
@@ -513,8 +636,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
-                    R.drawable.button_zl,
-                    R.drawable.button_zl_pressed,
+                    R.drawable.gb3_button_zl,
+                    R.drawable.gb3_button_zl_pressed,
                     NativeLibrary.ButtonType.BUTTON_ZL,
                     orientation
                 )
@@ -524,8 +647,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
-                    R.drawable.button_zr,
-                    R.drawable.button_zr_pressed,
+                    R.drawable.gb3_button_zr,
+                    R.drawable.gb3_button_zr_pressed,
                     NativeLibrary.ButtonType.BUTTON_ZR,
                     orientation
                 )
@@ -535,8 +658,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
-                    R.drawable.button_start,
-                    R.drawable.button_start_pressed,
+                    R.drawable.gb3_button_start,
+                    R.drawable.gb3_button_start_pressed,
                     NativeLibrary.ButtonType.BUTTON_START,
                     orientation
                 )
@@ -546,8 +669,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
-                    R.drawable.button_select,
-                    R.drawable.button_select_pressed,
+                    R.drawable.gb3_button_select,
+                    R.drawable.gb3_button_select_pressed,
                     NativeLibrary.ButtonType.BUTTON_SELECT,
                     orientation
                 )
@@ -557,9 +680,9 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             overlayDpads.add(
                 initializeOverlayDpad(
                     context,
-                    R.drawable.dpad,
-                    R.drawable.dpad_pressed_one_direction,
-                    R.drawable.dpad_pressed_two_directions,
+                    R.drawable.gb3_dpad,
+                    R.drawable.gb3_dpad_pressed_one_direction,
+                    R.drawable.gb3_dpad_pressed_two_directions,
                     NativeLibrary.ButtonType.DPAD_UP,
                     NativeLibrary.ButtonType.DPAD_DOWN,
                     NativeLibrary.ButtonType.DPAD_LEFT,
@@ -669,6 +792,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
 
     fun setIsInEditMode(isInEditMode: Boolean) {
         this.isInEditMode = isInEditMode
+        if (!isInEditMode) clearResizeSelection()
+        invalidate()
     }
 
     private fun defaultOverlay() {
@@ -1166,16 +1291,16 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                 NativeLibrary.ButtonType.BUTTON_HOME,
                 NativeLibrary.ButtonType.BUTTON_START,
                 NativeLibrary.ButtonType.BUTTON_SELECT,
-                NativeLibrary.ButtonType.BUTTON_SWAP -> 0.08f
+                NativeLibrary.ButtonType.BUTTON_SWAP -> 0.117f
 
-                NativeLibrary.ButtonType.BUTTON_TURBO -> 0.10f
+                NativeLibrary.ButtonType.BUTTON_TURBO -> 0.125f
 
                 NativeLibrary.ButtonType.TRIGGER_L,
                 NativeLibrary.ButtonType.TRIGGER_R,
                 NativeLibrary.ButtonType.BUTTON_ZL,
-                NativeLibrary.ButtonType.BUTTON_ZR -> 0.18f
+                NativeLibrary.ButtonType.BUTTON_ZR -> 0.205f
 
-                else -> 0.11f
+                else -> 0.152f
             }
             scale *= (preferences.getInt("controlScale", 50) + 50).toFloat()
             scale /= 100f
@@ -1243,7 +1368,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             val res = context.resources
 
             // Decide scale based on button ID and user preference
-            var scale = 0.22f
+            var scale = 0.278f
             scale *= (preferences.getInt("controlScale", 50) + 50).toFloat()
             scale /= 100f
 
@@ -1313,7 +1438,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             val res = context.resources
 
             // Decide scale based on user preference
-            var scale = 0.275f
+            var scale = 0.343f
             scale *= (preferences.getInt("controlScale", 50) + 50).toFloat()
             scale /= 100f
 

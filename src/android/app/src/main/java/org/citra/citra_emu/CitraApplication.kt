@@ -53,6 +53,8 @@ class CitraApplication : Application() {
         application = this
         documentsTree = DocumentsTree()
         GaemboyStorage.ensureDefaultDirectory(applicationContext)
+        // GAEMBOY pause menu/HUD for every launch, also when started by intent.
+        org.citra.citra_emu.gaemboy.GaemboyGameHud.register(this)
         if (PermissionsHandler.hasWriteAccess(applicationContext)) {
             DirectoryInitialization.start()
         }

@@ -1150,4 +1150,6 @@
     <string name="update_check_channel_stable">Stable</string>
     <string name="update_check_channel_prerelease">Prerelease</string>
 
+    <string name="gaemboy_restore_layout">Restore</string>
+    <string name="gaemboy_restore_layout_confirm">Restore the default button positions? Custom button sizes will be preserved.</string>
 </resources>

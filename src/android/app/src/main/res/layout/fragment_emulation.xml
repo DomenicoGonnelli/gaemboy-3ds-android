@@ -5,13 +5,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:keepScreenOn="true"
-    android:background="@android:color/black"
+    android:background="@drawable/gaemboy3ds_game_bg"
     tools:openDrawer="start">
 
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:id="@+id/coordinator_layout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="@drawable/gaemboy3ds_game_bg">
 
         <!-- This is what everything is rendered to during emulation -->
         <SurfaceView
@@ -43,80 +44,78 @@
             android:text="@string/emulation_done"
             android:visibility="gone" />
 
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/loading_indicator"
-            style="?attr/materialCardViewOutlinedStyle"
+        <Button
+            android:id="@+id/reset_control_config"
+            style="@style/Widget.Material3.Button.ElevatedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="12dp"
+            android:text="@string/gaemboy_restore_layout"
+            android:visibility="gone" />
+
+
+
+        <!-- UX35: brand-consistent, fully localized loading screen.
+             Real shader progress from Azahar stays wired to the existing IDs. -->
+        <FrameLayout
+            android:id="@+id/loading_indicator"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:layout_gravity="center"
+            android:background="@drawable/gaemboy3ds_loading_bg"
             android:focusable="false">
 
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <LinearLayout
                 android:id="@+id/loading_layout"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_margin="24dp"
-                android:gravity="center_horizontal"
-                android:orientation="horizontal">
+                android:layout_gravity="center"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingStart="30dp"
+                android:paddingEnd="30dp"
+                android:paddingTop="34dp"
+                android:paddingBottom="34dp">
 
                 <ImageView
-                    android:id="@+id/loading_image"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    tools:src="@drawable/no_icon" />
+                    android:layout_width="148dp"
+                    android:layout_height="148dp"
+                    android:src="@drawable/gaemboy3ds_loading_logo"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="@string/gaemboy3ds_brand" />
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="20dp"
-                    android:orientation="vertical"
-                    android:animateLayoutChanges="true"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintStart_toEndOf="@+id/loading_image"
-                    app:layout_constraintTop_toTopOf="parent">
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/loading_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="@string/gaemboy3ds_loading_game"
+                    android:textColor="#FFD8E9"
+                    android:textSize="13sp" />
 
-                    <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/loading_title"
-                        style="@style/TextAppearance.Material3.TitleMedium"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textAlignment="viewStart"
-                        tools:text="@string/games" />
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/loading_progress_indicator"
+                    android:layout_width="240dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="21dp"
+                    android:indeterminate="true"
+                    app:indicatorColor="#F34186"
+                    app:trackColor="#643450"
+                    app:trackCornerRadius="8dp" />
 
-                    <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/loading_text"
-                        style="@style/TextAppearance.Material3.TitleSmall"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/loading"
-                        android:textAlignment="viewStart" />
-
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/loading_progress_indicator"
-                        android:layout_width="192dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:indeterminate="true"
-                        app:trackCornerRadius="8dp" />
-
-                    <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/loading_progress_text"
-                        style="@style/TextAppearance.Material3.LabelSmall"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textAlignment="viewStart"
-                        tools:text="10/100" />
-
-                </LinearLayout>
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-        </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/loading_progress_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:gravity="center"
+                    android:textColor="#E6B9D2"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </FrameLayout>
 
         <TextView
             android:id="@+id/performance_overlay_show_text"

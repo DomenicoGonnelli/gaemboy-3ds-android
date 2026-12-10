@@ -199,8 +199,21 @@ class EmulationFragment :
             return
         }
         binding.surfaceEmulation.holder.addCallback(this)
+        binding.resetControlConfig.setOnClickListener {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.gaemboy_restore_layout)
+                .setMessage(R.string.gaemboy_restore_layout_confirm)
+                .setPositiveButton(R.string.gaemboy_restore_layout) { _, _ ->
+                    // Restore default positions ONLY, keep the user's button sizes.
+                    binding.surfaceInputOverlay.resetButtonPlacement()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
         binding.doneControlConfig.setOnClickListener {
             binding.doneControlConfig.visibility = View.GONE
+            binding.resetControlConfig.visibility = View.GONE
             binding.surfaceInputOverlay.setIsInEditMode(false)
         }
 
@@ -438,9 +451,6 @@ class EmulationFragment :
             }
         )
 
-        GameIconUtils.loadGameIcon(requireActivity(), game, binding.loadingImage)
-        binding.loadingTitle.text = game.title
-
         viewLifecycleOwner.lifecycleScope.apply {
             launch {
                 repeatOnLifecycle(Lifecycle.State.CREATED) {
@@ -460,7 +470,7 @@ class EmulationFragment :
                         }
 
                         if (it == emulationViewModel.totalShaders.value) {
-                            binding.loadingText.setText(R.string.loading)
+                            binding.loadingText.setText(R.string.gaemboy3ds_loading_game)
                             binding.loadingProgressIndicator.isIndeterminate = true
                             binding.loadingProgressText.visibility = View.GONE
                         }
@@ -478,7 +488,7 @@ class EmulationFragment :
                 repeatOnLifecycle(Lifecycle.State.CREATED) {
                     emulationViewModel.shaderMessage.collectLatest {
                         if (it != "") {
-                            binding.loadingText.text = it
+                            binding.loadingText.setText(R.string.gaemboy3ds_loading_game)
                         }
                     }
                 }
@@ -1243,9 +1253,11 @@ class EmulationFragment :
     private fun editControlsPlacement() {
         if (binding.surfaceInputOverlay.isInEditMode) {
             binding.doneControlConfig.visibility = View.GONE
+            binding.resetControlConfig.visibility = View.GONE
             binding.surfaceInputOverlay.setIsInEditMode(false)
         } else {
             binding.doneControlConfig.visibility = View.VISIBLE
+            binding.resetControlConfig.visibility = View.VISIBLE
             binding.surfaceInputOverlay.setIsInEditMode(true)
         }
     }

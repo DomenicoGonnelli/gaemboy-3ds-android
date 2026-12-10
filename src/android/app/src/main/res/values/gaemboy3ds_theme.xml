@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Gaemboy3DSTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#E92D80</item>
+        <item name="android:windowBackground">#100B18</item>
+        <item name="android:statusBarColor">#100B18</item>
+        <item name="android:navigationBarColor">#100B18</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="Gaemboy3DSDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#E92D80</item>
+        <item name="android:windowBackground">#281529</item>
+        <item name="android:textColorPrimary">#FFF6FB</item>
+        <item name="android:textColorSecondary">#D8B8CB</item>
+    </style>
+</resources>
