@@ -32,7 +32,12 @@ public final class GaemboyGameHud {
             @Override public void onActivityCreated(Activity a, Bundle state) {
                 // Games launched from outside (GAEMBOY app hand-off) skip the home,
                 // so remember title/URI here for the pause menu and cover.
-                if (a.getClass().getName().endsWith("EmulationActivity")) GaemboyBackdrop.rememberLaunch(a);
+                if (a.getClass().getName().endsWith("EmulationActivity")) {
+                    GaemboyCloudSave.restore(a, state);
+                    GaemboyBackdrop.rememberLaunch(a);
+                    GaemboyHomeActivity.registerLaunch(a);
+                    GaemboyCloudSave.start(a);
+                }
             }
             @Override public void onActivityStarted(Activity a) { }
             @Override public void onActivityResumed(Activity a) {
@@ -44,6 +49,7 @@ public final class GaemboyGameHud {
             @Override public void onActivityStopped(Activity a) { }
             @Override public void onActivitySaveInstanceState(Activity a, Bundle state) { }
             @Override public void onActivityDestroyed(Activity a) {
+                GaemboyCloudSave.stop(a);
                 views.remove(a);
                 OnBackPressedCallback callback = callbacks.remove(a);
                 if (callback != null) callback.remove();

@@ -82,6 +82,7 @@ public final class GaemboyHomeActivity extends Activity {
     private static final int EXPORT_ROM = 3037;
     private static final int PICK_COVER = 3038;
     private static final String STORAGE = "gaemboy_3ds_library_v1";
+    public static final String EXTRA_DETAILS_URI = "gaemboy.details_uri";
     private static final String KEY_GAMES = "games";
     private static final String KEY_FOLDER = "folder_tree_uri";
     private static final String KEY_HIDDEN = "hidden_uri_v32";
@@ -102,6 +103,7 @@ public final class GaemboyHomeActivity extends Activity {
     private Uri pendingCoverGame;
     private GaemboyWebHome webHome;
     private final Set<String> warmingCovers = new HashSet<>();
+    private String knownGames = "";
 
     private static final class Game {
         final Uri uri;
@@ -134,6 +136,24 @@ public final class GaemboyHomeActivity extends Activity {
         GaemboyGameHud.register(getApplication());
         restore();
         drawHome();
+        openRequestedDetails(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        restore();
+        drawHome();
+        openRequestedDetails(intent);
+    }
+
+    /** GAEMBOY's "Più dettagli" opens this game's management sheet directly. */
+    private void openRequestedDetails(Intent intent) {
+        String uri = intent == null ? null : intent.getStringExtra(EXTRA_DETAILS_URI);
+        if (uri == null) return;
+        intent.removeExtra(EXTRA_DETAILS_URI);
+        Game game = findGame(uri);
+        if (game != null) showDetails(game);
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -145,7 +165,12 @@ public final class GaemboyHomeActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if(webHome!=null)webHome.resume();
-        if (screenBuilt && refreshOnReturn) {
+        // Games launched from the GAEMBOY app are added to the stored library meanwhile.
+        if (screenBuilt && !prefs.getString(KEY_GAMES, "[]").equals(knownGames)) {
+            restore();
+            refreshOnReturn = false;
+            drawHome();
+        } else if (screenBuilt && refreshOnReturn) {
             refreshOnReturn = false;
             drawHome();
         }
@@ -195,8 +220,9 @@ public final class GaemboyHomeActivity extends Activity {
         for (String extension : EXTENSIONS) if (low.endsWith(extension)) return true;
         return false;
     }
-    private String docName(Uri uri) {
-        try (Cursor c = getContentResolver().query(uri,
+    private String docName(Uri uri) { return docName(this, uri); }
+    private static String docName(Context context, Uri uri) {
+        try (Cursor c = context.getContentResolver().query(uri,
                 new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
         } catch (Exception ignored) { }
@@ -204,6 +230,7 @@ public final class GaemboyHomeActivity extends Activity {
         return seg == null ? "" : seg;
     }
     private void restore() {
+        knownGames = prefs.getString(KEY_GAMES, "[]");
         games.clear();
         hiddenUris.clear();
         try {
@@ -247,7 +274,8 @@ public final class GaemboyHomeActivity extends Activity {
         }
         JSONArray hidden = new JSONArray();
         for (String value : hiddenUris) hidden.put(value);
-        prefs.edit().putString(KEY_GAMES, json.toString())
+        knownGames = json.toString();
+        prefs.edit().putString(KEY_GAMES, knownGames)
                 .putString(KEY_HIDDEN, hidden.toString()).apply();
     }
     private String played(Game game) {
@@ -1193,5 +1221,41 @@ public final class GaemboyHomeActivity extends Activity {
     private void message(String text) {
         if (isFinishing() || isDestroyed()) return;
         new AlertDialog.Builder(this).setMessage(text).setPositiveButton("OK", null).show();
+    }
+
+    /**
+     * Games handed over by the GAEMBOY app open EmulationActivity directly: add them to
+     * this library too (when the ROM grant is persistable) or bump their last-played time.
+     */
+    static void registerLaunch(Activity activity) {
+        Intent intent = activity.getIntent();
+        Uri uri = intent == null ? null : intent.getData();
+        if (uri == null || !"content".equals(uri.getScheme())) return;
+        SharedPreferences prefs = activity.getSharedPreferences(STORAGE, MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        try {
+            JSONArray entries = new JSONArray(prefs.getString(KEY_GAMES, "[]"));
+            for (int i = 0; i < entries.length(); i++) {
+                JSONObject row = entries.getJSONObject(i);
+                if (uri.toString().equals(row.optString("uri"))) {
+                    row.put("played", now);
+                    prefs.edit().putString(KEY_GAMES, entries.toString()).apply();
+                    return;
+                }
+            }
+            if ((intent.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) == 0) return;
+            try {
+                activity.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (SecurityException notPersistable) { return; }
+            String name = docName(activity, uri);
+            if (!accepted(name)) return;
+            entries.put(new JSONObject().put("uri", uri.toString()).put("name", name)
+                    .put("fileName", name).put("added", now).put("played", now));
+            JSONArray hidden = new JSONArray(prefs.getString(KEY_HIDDEN, "[]"));
+            JSONArray keep = new JSONArray();
+            for (int h = 0; h < hidden.length(); h++)
+                if (!uri.toString().equals(hidden.optString(h))) keep.put(hidden.optString(h));
+            prefs.edit().putString(KEY_GAMES, entries.toString()).putString(KEY_HIDDEN, keep.toString()).apply();
+        } catch (Exception ignored) { }
     }
 }
