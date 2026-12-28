@@ -67,7 +67,8 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = autoVersion
-        versionName = getGitVersion()
+        // GAEMBOY: user-facing version; bump it together with apps/gaemboy-3ds.json on the site.
+        versionName = "1.1.2"
 
         ndk {
             //noinspection ChromeOsAbiSupport

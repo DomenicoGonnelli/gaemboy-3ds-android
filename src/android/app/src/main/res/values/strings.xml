@@ -1152,4 +1152,10 @@
 
     <string name="gaemboy_restore_layout">Restore</string>
     <string name="gaemboy_restore_layout_confirm">Restore the default button positions? Custom button sizes will be preserved.</string>
+    <string name="gaemboy_update_title">Update available</string>
+    <string name="gaemboy_update_message">GAEMBOY 3DS%1$s is available with fixes and improvements. Download it and install it over this app: your games and saves are kept.</string>
+    <string name="gaemboy_update_required_title">Update required</string>
+    <string name="gaemboy_update_required_message">This version of GAEMBOY 3DS is no longer supported. Download GAEMBOY 3DS%1$s and install it over this app: your games and saves are kept.</string>
+    <string name="gaemboy_update_action">Update</string>
+    <string name="gaemboy_update_later">Later</string>
 </resources>

@@ -1089,4 +1089,10 @@
 
     <string name="gaemboy_restore_layout">Ripristina</string>
     <string name="gaemboy_restore_layout_confirm">Vuoi ripristinare la disposizione predefinita dei pulsanti? Le dimensioni personalizzate non cambieranno.</string>
+    <string name="gaemboy_update_title">Aggiornamento disponibile</string>
+    <string name="gaemboy_update_message">È disponibile GAEMBOY 3DS%1$s con correzioni e miglioramenti. Scaricala e installala sopra questa app: giochi e salvataggi restano.</string>
+    <string name="gaemboy_update_required_title">Aggiornamento necessario</string>
+    <string name="gaemboy_update_required_message">Questa versione di GAEMBOY 3DS non è più supportata. Scarica GAEMBOY 3DS%1$s e installala sopra questa app: giochi e salvataggi restano.</string>
+    <string name="gaemboy_update_action">Aggiorna</string>
+    <string name="gaemboy_update_later">Più tardi</string>
 </resources>

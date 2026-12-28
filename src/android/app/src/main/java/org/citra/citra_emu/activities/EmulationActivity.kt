@@ -142,6 +142,9 @@ class EmulationActivity : AppCompatActivity() {
         binding = ActivityEmulationBinding.inflate(layoutInflater)
         gamepadEventHandler = GamepadEventHandler(screenAdjustmentUtil, this)
         setContentView(binding.root)
+        if (!isActivityRecreated) {
+            org.citra.citra_emu.gaemboy.GaemboyUpdateCheck.check(this, true)
+        }
 
         val navHostFragment =
             supportFragmentManager.findFragmentById(R.id.fragment_container) as NavHostFragment

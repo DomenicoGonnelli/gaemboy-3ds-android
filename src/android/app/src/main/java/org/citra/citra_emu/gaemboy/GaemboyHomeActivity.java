@@ -128,6 +128,7 @@ public final class GaemboyHomeActivity extends Activity {
         getWindow().setStatusBarColor(WEB_BG);
         getWindow().setNavigationBarColor(WEB_BG);
         prefs = getSharedPreferences(STORAGE, MODE_PRIVATE);
+        if (state == null) GaemboyUpdateCheck.check(this, false);
         if (state != null && state.containsKey("gaemboy_pending_export"))
             pendingExport = Uri.parse(state.getString("gaemboy_pending_export", ""));
         if (state != null && state.containsKey("gaemboy_pending_cover"))
