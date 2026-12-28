@@ -258,6 +258,19 @@ Loader::ResultStatus NCCHContainer::LoadHeader() {
 
     LOG_DEBUG(Service_FS, "NCCH type: {}", file->GetType().to_string());
 
+    if (!ncch_header.no_crypto && ncch_header.extended_header_size) {
+        // GAEMBOY: many "Decrypted" dumps have plaintext content but still carry the
+        // original crypto flags. A readable exheader proves the content is not encrypted.
+        ExHeader_Header probe{};
+        if (file->ReadAtBytes(&probe, sizeof(probe), sizeof(NCCH_Header)) == sizeof(probe) &&
+            probe.system_info.jump_id == ncch_header.program_id &&
+            probe.arm11_system_local_caps.program_id == ncch_header.program_id) {
+            LOG_WARNING(Service_FS, "NCCH flagged as encrypted but exheader is plaintext; "
+                                    "treating it as decrypted");
+            ncch_header.no_crypto.Assign(1);
+        }
+    }
+
     if (!ncch_header.no_crypto) {
         // Encrypted NCCH are not supported
         return Loader::ResultStatus::ErrorEncrypted;
